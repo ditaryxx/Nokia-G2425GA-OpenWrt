@@ -1,0 +1,28 @@
+#!/bin/sh
+
+# Web UI concurrency (safe to repeat on every upgrade)
+uci -q delete uhttpd.main.lua_prefix
+uci set uhttpd.main.max_requests='10'
+uci commit uhttpd
+
+# Firewall Flow Offloading (Fastpath packet acceleration)
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q commit firewall
+
+# 1. LAN: Default to standard 192.168.1.1/24, gateway and DHCP server
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr='192.168.1.1'
+uci set network.lan.netmask='255.255.255.0'
+uci -q delete network.lan.gateway
+uci -q delete network.lan.dns
+uci set dhcp.lan.ignore='0'
+uci set dhcp.lan.ra='server'
+uci set dhcp.lan.dhcpv6='server'
+
+uci commit network
+uci commit dhcp
+
+# Disable ujail for wpad
+rm -f /etc/capabilities/wpad.json
+
+exit 0

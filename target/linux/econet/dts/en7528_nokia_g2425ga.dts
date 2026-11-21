@@ -1,0 +1,335 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+#include "en7528.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "Nokia G-2425G-A";
+	compatible = "nokia,g-2425g-a", "nokia,g2425ga", "econet,en7528";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x10000000>;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200n8";
+		stdout-path = "serial0:115200n8";
+		linux,usable-memory-range = <0x00020000 0x0ffe0000>;
+	};
+
+	aliases {
+		serial0 = &uart1;
+	};
+
+	reg_usb1_vbus: regulator-usb1-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb1-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpios = <&pinctrl 9 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	reg_usb2_vbus: regulator-usb2-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb2-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpios = <&pinctrl 11 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	virtual_flash {
+		compatible = "mtd-concat";
+		devices = <&rootA &root1>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "ubi";
+				reg = <0x0 0x0>;
+			};
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		key-reset {
+			label = "reset";
+			gpios = <&pinctrl 17 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+			debounce-interval = <60>;
+		};
+
+		key-wps {
+			label = "wps";
+			gpios = <&pinctrl 16 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_WPS_BUTTON>;
+			debounce-interval = <60>;
+		};
+
+		key-wifi {
+			label = "wifi";
+			gpios = <&pinctrl 11 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RFKILL>;
+			debounce-interval = <60>;
+		};
+
+		key-led {
+			label = "led";
+			gpios = <&pinctrl 18 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_LIGHTS_TOGGLE>;
+			debounce-interval = <60>;
+		};
+	};
+};
+
+&usb0 {
+	status = "okay";
+	vbus-supply = <&reg_usb1_vbus>;
+};
+
+&pcie0 {
+	status = "okay";
+};
+
+&pcie1 {
+	status = "okay";
+};
+
+&pcie0_slot0 {
+	status = "okay";
+
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&macaddr_ri 2>, <&eeprom_2g>;
+		nvmem-cell-names = "mac-address", "eeprom";
+		mediatek,eeprom-name = "mediatek/mt7603_eeprom.bin";
+		ieee80211-freq-limit = <2400000 2500000>;
+	};
+};
+
+&pcie1_slot1 {
+	status = "okay";
+
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&macaddr_ri 3>;
+		nvmem-cell-names = "mac-address";
+		mediatek,eeprom-name = "mediatek/mt7615_eeprom.bin";
+		ieee80211-freq-limit = <5000000 6000000>;
+	};
+};
+
+&eth {
+	status = "okay";
+};
+
+&gdm1 {
+	status = "okay";
+	nvmem-cells = <&macaddr_ri 1>;
+	nvmem-cell-names = "mac-address";
+};
+
+&switch {
+	status = "okay";
+};
+
+&gsw_port1 {
+	label = "lan1";
+	status = "okay";
+};
+
+&gsw_port2 {
+	label = "lan2";
+	status = "okay";
+};
+
+&gsw_port3 {
+	label = "lan3";
+	status = "okay";
+};
+
+&gsw_port4 {
+	label = "lan4";
+	status = "okay";
+};
+
+&gsw_phy1 {
+	status = "okay";
+};
+
+&gsw_phy2 {
+	status = "okay";
+};
+
+&gsw_phy3 {
+	status = "okay";
+};
+
+&gsw_phy4 {
+	status = "okay";
+};
+
+&spi0 {
+	flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <40000000>;
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <2>;
+		econet,bmt;
+		econet,bbt-table-size = <250>;
+
+		partitions: partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bootloader";
+				reg = <0x0 0x40000>;
+				read-only;
+			};
+
+			partition@40000 {
+				label = "romfile";
+				reg = <0x40000 0x40000>;
+				read-only;
+			};
+
+			/* Bank 0 (Stock Firmware) - Preserved and Protected */
+			partition@80000 {
+				label = "tclinux";
+				reg = <0x80000 0x2200000>;
+				read-only;
+			};
+
+			partition1@80000 {
+				label = "tclinux_kernel";
+				reg = <0x80000 0x400000>;
+				read-only;
+			};
+
+			partition1@480000 {
+				label = "tclinux_rootfs";
+				reg = <0x480000 0x1e00000>;
+				read-only;
+			};
+
+			/* Bank 1 (image1) - Target for OpenWrt */
+			partition@2280000 {
+				label = "image1";
+				reg = <0x2280000 0x2200000>;
+				econet,enable-remap;
+			};
+
+			/* OpenWrt Kernel in Bank 1 */
+			partition2@2280000 {
+				label = "image1_kernel";
+				reg = <0x2280000 0x400000>;
+				econet,enable-remap;
+			};
+
+			/* OpenWrt RootFS in Bank 1 (concatenated with data to form UBI) */
+			rootA: partition2@2680000 {
+				label = "image1_rootfs";
+				reg = <0x2680000 0x1e00000>;
+			};
+
+			partition@4480000 {
+				label = "image_oflt";
+				reg = <0x4480000 0xf00000>;
+			};
+
+			partition@5380000 {
+				label = "config";
+				reg = <0x5380000 0x800000>;
+			};
+
+			partition@5b80000 {
+				label = "log";
+				reg = <0x5b80000 0xc00000>;
+			};
+
+			partition@6780000 {
+				label = "extfs";
+				reg = <0x6780000 0x600000>;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					eeprom_2g: eeprom@a0000 {
+						reg = <0xa0000 0x400>;
+					};
+
+					eeprom_5g: eeprom@e0000 {
+						reg = <0xe0000 0x4da8>;
+					};
+				};
+			};
+
+			partition@6d80000 {
+				label = "bosa";
+				reg = <0x6d80000 0x40000>;
+			};
+
+			partition@6dc0000 {
+				label = "flag";
+				reg = <0x6dc0000 0x40000>;
+			};
+
+			partition@6e00000 {
+				label = "flagback";
+				reg = <0x6e00000 0x40000>;
+			};
+
+			partition@6e40000 {
+				label = "ri";
+				reg = <0x6e40000 0x40000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					macaddr_ri: macaddr@3e {
+						compatible = "mac-base";
+						reg = <0x3e 0x6>;
+						#nvmem-cell-cells = <1>;
+					};
+				};
+			};
+
+			partition@6e80000 {
+				label = "riback";
+				reg = <0x6e80000 0x40000>;
+				read-only;
+			};
+
+			/* Concatenated with rootA to form the UBI volume */
+			root1: partition@6ec0000 {
+				label = "data";
+				reg = <0x6ec0000 0x6e00000>;
+			};
+		};
+	};
+};

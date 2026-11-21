@@ -12,6 +12,13 @@ platform_do_upgrade() {
     CI_KERNPART="tclinux_kernel"
     nand_do_upgrade "$1"
     ;;
+  nokia,g-2425g-a|\
+  nokia,g2425ga)
+    [ -x /sbin/en75_chboot ] && /sbin/en75_chboot openwrt || true
+    CI_KERNPART="image1_kernel"
+    CI_UBIPART="image1_rootfs"
+    nand_do_upgrade "$1"
+    ;;
   tplink,xc220-g3v)
     # Raw NOR, no UBI: the whole sysupgrade.bin (FIT kernel + squashfs
     # rootfs + metadata) goes straight into the "firmware" MTD partition.

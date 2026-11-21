@@ -72,3 +72,29 @@ define Device/jiofiber_jcow407
   DEVICE_DTS := en7528_jiofiber_jcow407
 endef
 TARGET_DEVICES += jiofiber_jcow407
+
+# Nokia G-2425G-A: U-Boot for image1 reads LZMA from offset +0x118 (280 bytes)
+# but the standard TRX header is only 0x100 (256 bytes). Insert 24 zero bytes
+# between the header and the LZMA payload to align with the bootloader's expectation.
+define Build/nokia-pad-trx-header
+	@dd if=$@ bs=256 count=1 of=$@.new 2>/dev/null
+	@dd if=/dev/zero bs=24 count=1 >> $@.new 2>/dev/null
+	@dd if=$@ bs=256 skip=1 >> $@.new 2>/dev/null
+	@mv $@.new $@
+endef
+
+define Device/nokia_g2425ga
+  $(call Device/tclinux-ubi)
+  DEVICE_VENDOR := Nokia
+  DEVICE_MODEL := G-2425G-A
+  FACTORY_SIZE := 34m
+  TRX_LOADADDR := 0x80002000
+  TRX_MODEL :=
+  KERNEL := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
+    kernel-trx | nokia-pad-trx-header
+  KERNEL_INITRAMFS := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
+    kernel-trx | nokia-pad-trx-header
+  DEVICE_PACKAGES := kmod-usb2 kmod-usb3 kmod-mt7603 kmod-mt7615e kmod-mt7663-firmware-ap
+  DEVICE_DTS := en7528_nokia_g2425ga
+endef
+TARGET_DEVICES += nokia_g2425ga

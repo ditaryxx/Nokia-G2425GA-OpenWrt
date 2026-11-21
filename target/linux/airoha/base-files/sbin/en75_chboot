@@ -125,6 +125,8 @@ main() {
         code_openwrt=30ffffff30ffffff
         code_factory=31ffffff31ffffff
         ;;
+    nokia,g-2425g-a|\
+    nokia,g2425ga|\
     nokia,g240g-e)
         part=$(part_named '"flag"')
         offset_blocks=0
