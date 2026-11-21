@@ -24,6 +24,10 @@
 
 	aliases {
 		serial0 = &uart1;
+		led-boot = &power_green;
+		led-failsafe = &power_red;
+		led-running = &power_green;
+		led-upgrade = &power_red;
 	};
 
 	reg_usb1_vbus: regulator-usb1-vbus {
@@ -42,10 +46,93 @@
 		regulator-name = "usb2-vbus";
 		regulator-min-microvolt = <5000000>;
 		regulator-max-microvolt = <5000000>;
-		gpios = <&pinctrl 8 GPIO_ACTIVE_HIGH>;
+		gpios = <&pinctrl 11 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
 		regulator-boot-on;
 		regulator-always-on;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power_green: led-power-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&pinctrl 28 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		power_red: led-power-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_FAULT;
+			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		pon_green: led-pon-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "pon";
+			gpios = <&pinctrl 8 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		alarm_red: led-alarm-red {
+			color = <LED_COLOR_ID_RED>;
+			function = "alarm";
+			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		internet_green: led-internet-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "internet";
+			gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		wps_green: led-wps-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WPS;
+			gpios = <&pinctrl 23 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		phone_green: led-phone-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "phone";
+			gpios = <&pinctrl 5 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		usb1_green: led-usb1-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "usb1";
+			gpios = <&pinctrl 22 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+			trigger-sources = <&usb0>;
+			linux,default-trigger = "usbport";
+		};
+
+		usb1_act: led-usb1-act {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "usb1-act";
+			gpios = <&pinctrl 3 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		usb2_green: led-usb2-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "usb2";
+			gpios = <&pinctrl 7 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		usb2_act: led-usb2-act {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "usb2-act";
+			gpios = <&pinctrl 10 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
 	};
 
 	virtual_flash {
@@ -83,7 +170,7 @@
 
 		key-wifi {
 			label = "wifi";
-			gpios = <&pinctrl 11 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 34 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_RFKILL>;
 			debounce-interval = <60>;
 		};
