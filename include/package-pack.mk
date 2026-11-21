@@ -298,6 +298,8 @@ addfield=$(if $(strip $(2)),$(1): $(2))
 _define=define
 _endef=endef
 
+FormatApkVersion = $(shell echo "$(if $(strip $(1)),$(1),1.0.0)" | sed -E -e 's/^[a-zA-Z]+-//' -e 's/-([0-9a-f]{7,})$$/~\1/' -e 's/-rr([0-9]+)$$/-r\1/')
+
 ifeq ($(DUMP),)
   define BuildTarget/ipkg
     ABIV_$(1):=$(call FormatABISuffix,$(1),$(ABI_VERSION))
@@ -305,7 +307,8 @@ ifeq ($(DUMP),)
 ifeq ($(CONFIG_USE_APK),)
     PACK_$(1):=$$(PDIR_$(1))/$(1)$$(ABIV_$(1))_$(VERSION)_$(PKGARCH).ipk
 else
-    PACK_$(1):=$$(PDIR_$(1))/$(1)$$(ABIV_$(1))-$(VERSION).apk
+    APK_VERSION_$(1):=$(call FormatApkVersion,$(VERSION))
+    PACK_$(1):=$$(PDIR_$(1))/$(1)$$(ABIV_$(1))-$$(APK_VERSION_$(1)).apk
 endif
     IDIR_$(1):=$(PKG_BUILD_DIR)/ipkg-$(PKGARCH)/$(1)
     ADIR_$(1):=$(PKG_BUILD_DIR)/apk-$(PKGARCH)/$(1)
@@ -422,7 +425,7 @@ endif
       Package/$(1)/PROVIDES := $$(patsubst @%,%,$(PROVIDES))
       Package/$(1)/PROVIDES := $$(filter-out $(1)$$(ABIV_$(1)),$$(Package/$(1)/PROVIDES)$$(if $$(ABIV_$(1)), $(1) $$(foreach provide,$$(Package/$(1)/PROVIDES),$$(provide)$$(ABIV_$(1)))))
     else
-      Package/$(1)/PROVIDES := $$(call FormatProvides,$(1),$(VERSION),$(ABI_VERSION),$(PROVIDES))
+      Package/$(1)/PROVIDES := $$(call FormatProvides,$(1),$$(APK_VERSION_$(1)),$(ABI_VERSION),$(PROVIDES))
       Package/$(1)/PRIORITY := $$(call GetProviderPriority,$(DEFAULT_VARIANT),$(ABI_VERSION))
     endif
 
@@ -607,7 +610,7 @@ else
 
 	SOURCE_DATE_EPOCH=0 $(FAKEROOT) $(STAGING_DIR_HOST)/bin/apk mkpkg \
 	  --info "name:$(1)$$(ABIV_$(1))" \
-	  --info "version:$(VERSION)" \
+	  --info "version:$$(APK_VERSION_$(1))" \
 	  $$(if $$(APK_TAGS_$(1)),--info "tags:$$(APK_TAGS_$(1))") \
 	  --info "description:$$(call description_escape,$$(strip $$(Package/$(1)/description)))" \
 	  $(if $(findstring all,$(PKGARCH)),--info "arch:noarch",--info "arch:$(PKGARCH)") \
