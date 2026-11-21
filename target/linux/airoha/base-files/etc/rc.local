@@ -3,4 +3,97 @@
 # Disable ujail for wpad/hostapd so hostapd can execute without sandbox permission denial
 rm -f /etc/capabilities/wpad.json
 
+# Extract factory calibration binaries from UBI config volume (mtd9)
+fwdir="/lib/firmware/mediatek"
+mkdir -p "$fwdir"
+if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; then
+    cfg_mtd=$(grep -m1 '"config"' /proc/mtd | cut -d: -f1 | sed 's/mtd//')
+    if [ -n "$cfg_mtd" ]; then
+        ubi_num=""
+        was_attached=0
+        for u in /sys/class/ubi/ubi[0-9]*; do
+            [ -d "$u" ] || continue
+            if [ "$(cat "$u/mtd_num" 2>/dev/null)" = "$cfg_mtd" ]; then
+                ubi_num="${u##*ubi}"
+                was_attached=1
+                break
+            fi
+        done
+        if [ -z "$ubi_num" ]; then
+            ubiattach -m "$cfg_mtd" >/dev/null 2>&1
+            for u in /sys/class/ubi/ubi[0-9]*; do
+                [ -d "$u" ] || continue
+                if [ "$(cat "$u/mtd_num" 2>/dev/null)" = "$cfg_mtd" ]; then
+                    ubi_num="${u##*ubi}"
+                    break
+                fi
+            done
+        fi
+        if [ -n "$ubi_num" ]; then
+            cfg_mnt="/tmp/cfg_cal"
+            mkdir -p "$cfg_mnt"
+            if mount -t ubifs -o ro "ubi${ubi_num}:configs" "$cfg_mnt" 2>/dev/null; then
+                if [ -s "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" ]; then
+                    cp "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" "$fwdir/mt7615_eeprom.bin"
+                    dd if=/dev/zero bs=1 count=$((19880 - 1536)) >> "$fwdir/mt7615_eeprom.bin" 2>/dev/null
+                fi
+                if [ -s "$cfg_mnt/RT30xxEEPROM.bin" ]; then
+                    cp "$cfg_mnt/RT30xxEEPROM.bin" "$fwdir/mt7603_eeprom.bin"
+                fi
+                umount "$cfg_mnt" 2>/dev/null
+            fi
+            rmdir "$cfg_mnt" 2>/dev/null
+            if [ "$was_attached" -eq 0 ]; then
+                ubidetach -m "$cfg_mtd" 2>/dev/null
+            fi
+        fi
+    fi
+fi
+
+# Ensure wireless country is Panama (PA)
+if ! grep -qs "country 'PA'" /etc/config/wireless 2>/dev/null; then
+    rm -f /etc/config/wireless
+fi
+
+# If wireless config is not present, generate standard OpenWrt defaults
+if [ ! -f /etc/config/wireless ]; then
+    wifi config
+fi
+
+# 2.4 GHz Radio (MT7603)
+uci -q set wireless.radio0.disabled='0'
+uci -q set wireless.radio0.country='PA'
+uci -q set wireless.radio0.channel='1'
+uci -q set wireless.default_radio0.disabled='0'
+uci -q set wireless.default_radio0.ssid='OpenWrt-2.4G'
+uci -q set wireless.default_radio0.encryption='none'
+
+# 5 GHz Radio (MT7615)
+uci -q set wireless.radio1.disabled='0'
+uci -q set wireless.radio1.country='PA'
+uci -q set wireless.radio1.channel='36'
+uci -q set wireless.default_radio1.disabled='0'
+uci -q set wireless.default_radio1.ssid='OpenWrt-5G'
+uci -q set wireless.default_radio1.encryption='none'
+uci -q commit wireless
+
+# Restart wpad without ujail and reload wifi
+/etc/init.d/wpad restart 2>/dev/null || true
+wifi reload 2>/dev/null || true
+
+# Background kick to ensure beaconing starts immediately on boot without manual scan
+(
+    sleep 3
+    iw dev phy0-ap0 scan trigger >/dev/null 2>&1 || true
+    iw dev phy1-ap0 scan trigger >/dev/null 2>&1 || true
+    wifi reload >/dev/null 2>&1 || true
+) &
+
+# Print single clean boot notification to serial console
+if [ -c /dev/console ]; then
+    echo "OPENWRT BOOT COMPLETE !!" > /dev/console
+elif [ -c /dev/ttyS0 ]; then
+    echo "OPENWRT BOOT COMPLETE !!" > /dev/ttyS0
+fi
+
 exit 0

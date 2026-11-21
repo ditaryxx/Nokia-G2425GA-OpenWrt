@@ -10,6 +10,11 @@ board=$(board_name)
 
 # Switch
 case "$board" in
+  nokia,g-2425g-a|\
+  nokia,g2425ga)
+    ucidef_set_led_netdev "wlan2g" "WLAN2G" "mt76-phy0" "phy0-ap0" "link tx rx"
+    ucidef_set_led_netdev "wlan5g" "WLAN5G" "mt76-phy1" "phy1-ap0" "link tx rx"
+    ;;
   tplink,xc220-g3v)
     ucidef_set_led_netdev "lan1" "lan1" "mt7530-0:09:green:lan" "lan1" "link tx rx"
     ucidef_set_led_netdev "lan2" "lan2" "mt7530-0:0a:green:lan" "lan2" "link tx rx"
