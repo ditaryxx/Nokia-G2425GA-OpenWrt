@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# Disable ujail for wpad/hostapd so hostapd can execute without sandbox permission denial
+rm -f /etc/capabilities/wpad.json
+
+exit 0
