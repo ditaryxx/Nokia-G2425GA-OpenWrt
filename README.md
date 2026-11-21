@@ -1,6 +1,6 @@
 # OpenWrt for Nokia G-2425G-A (EcoNet / Airoha EN7528DU)
 
-This repository provides an open-source, upstream OpenWrt distribution with full DSA Ethernet switching, Dual-Band Wi-Fi calibration, and Dual-Bank SPI NAND support for the **Nokia G-2425G-A** GPON optical network terminal.
+This repository provides an open-source, upstream OpenWrt distribution with full DSA Ethernet switching, Dual-Band Wi-Fi calibration, and Dual-Bank SPI NAND support for the **Nokia G-2425G-A** router.
 
 ---
 
@@ -10,12 +10,11 @@ This repository provides an open-source, upstream OpenWrt distribution with full
 | :--- | :--- |
 | **SoC** | EcoNet / Airoha EN7528DU (Dual-core MIPS 1004Kc, `mipsel_24kc` / little-endian) |
 | **RAM** | 256 MB DDR3 |
-| **Flash** | 128 MB SPI NAND |
+| **Flash** | 256 MB SPI NAND |
 | **Flash Layout** | Dual Bank: Bank 0 (`tclinux` / stock), Bank 1 (`image1` / OpenWrt) |
 | **LAN Switch** | MediaTek MT7530 internal switch via DSA (`lan1`–`lan4` bridged into `br-lan`) |
-| **Wi-Fi 2.4 GHz** | MediaTek MT7603E (802.11b/g/n, 2x2 MIMO, calibration loaded from `extfs` / `mtd11`) |
-| **Wi-Fi 5 GHz** | MediaTek MT7615E (802.11a/n/ac, 4x4 MIMO, VHT80, calibration loaded from `extfs` / `mtd11`) |
-| **Optical WAN** | Integrated EcoNet GPON MAC, BOSA optical transceiver |
+| **Wi-Fi 2.4 GHz** | MediaTek MT7603E (802.11b/g/n, 2x2 MIMO, calibration loaded from UBI `config`) |
+| **Wi-Fi 5 GHz** | MediaTek MT7615E (802.11a/n/ac, 4x4 MIMO, VHT80, calibration loaded from UBI `config`) |
 
 ---
 
@@ -30,9 +29,9 @@ On boot after installation, the firmware automatically initializes with standard
   * DHCP Server: Active (`192.168.1.100` – `192.168.1.250`)
 * **Wi-Fi:**
   * Regulatory Domain: Panama (`PA` - enables up to 36 dBm EIRP and full 5 GHz channel range)
-  * **2.4 GHz:** `OpenWrt-2.4G` (Channel 1, 20 MHz)
-  * **5 GHz:** `OpenWrt-5G` (Channel 36, 80 MHz)
-  * Factory EEPROM calibrations are automatically extracted from `/dev/mtd11` (`extfs`) into `/lib/firmware/mediatek/`.
+  * **2.4 GHz:** `OpenWrt-2.4G` (Channel 1, 20 MHz, 35 dBm)
+  * **5 GHz:** `OpenWrt-5G` (Channel 36/40, 80 MHz, 27 dBm / 501 mW)
+  * Factory EEPROM calibrations are automatically extracted from the UBI `config` partition (`/dev/mtd9`, volume `configs`) into `/lib/firmware/mediatek/`.
 * **Serial Console:**
   * Baud rate: `115200 8N1` (`ttyS0`)
   * Notification: `OPENWRT BOOT COMPLETE !!`
@@ -109,6 +108,5 @@ OpenWrt includes `/sbin/en75_chboot` to manage the active boot bank on SPI NAND:
 ## 6. Acknowledgments & Upstream Credits
 
 This OpenWrt distribution for the Nokia G-2425G-A builds upon foundational EcoNet / Airoha EN7528DU SoC bring-up work from the open-source community:
-* **[Uday Khare (@UdayKhare09)](https://github.com/UdayKhare09)** — For maintaining the initial EN7528 OpenWrt source tree ([`jcow414-openwrt`](https://github.com/UdayKhare09/jcow414-openwrt), commit [`dbf0125`](https://github.com/UdayKhare09/jcow414-openwrt/commit/dbf012512271d4e79fb096335226181c972b5701)).
 * **Anand ([@Asjohn720](https://github.com/Asjohn720))** — For pioneering EN7528 SoC Device Tree architecture, kernel memory map definition, and dual-bank TCboot packaging.
 * The **OpenWrt Project** and Linux MIPS kernel developers.
