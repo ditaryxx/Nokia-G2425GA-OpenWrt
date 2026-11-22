@@ -58,7 +58,7 @@
 		power_green: led-power-green {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_POWER;
-			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 8 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 		};
 
@@ -69,24 +69,24 @@
 			default-state = "off";
 		};
 
-		pon_green: led-pon-green {
+		pon_link: led-pon-link {
 			color = <LED_COLOR_ID_GREEN>;
-			function = "pon";
-			gpios = <&pinctrl 8 GPIO_ACTIVE_LOW>;
+			function = "link";
+			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		alarm_red: led-alarm-red {
-			color = <LED_COLOR_ID_RED>;
-			function = "alarm";
-			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
+		pon_auth: led-pon-auth {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "auth";
+			gpios = <&pinctrl 7 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
 		internet_green: led-internet-green {
 			color = <LED_COLOR_ID_GREEN>;
 			function = "internet";
-			gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 10 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
@@ -97,41 +97,34 @@
 			default-state = "off";
 		};
 
-		phone_green: led-phone-green {
-			color = <LED_COLOR_ID_GREEN>;
-			function = "phone";
+		wps_red: led-wps-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_WPS;
 			gpios = <&pinctrl 5 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		usb1_green: led-usb1-green {
+		phone_tel: led-phone-tel {
 			color = <LED_COLOR_ID_GREEN>;
-			function = "usb1";
-			gpios = <&pinctrl 22 GPIO_ACTIVE_LOW>;
+			function = "tel1";
+			gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
 			default-state = "off";
-			trigger-sources = <&usb0>;
-			linux,default-trigger = "usbport";
 		};
 
-		usb1_act: led-usb1-act {
+		phone_voip: led-phone-voip {
 			color = <LED_COLOR_ID_GREEN>;
-			function = "usb1-act";
+			function = "voip";
 			gpios = <&pinctrl 3 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		usb2_green: led-usb2-green {
+		usb_green: led-usb-green {
 			color = <LED_COLOR_ID_GREEN>;
-			function = "usb2";
-			gpios = <&pinctrl 7 GPIO_ACTIVE_LOW>;
+			function = "usb";
+			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
 			default-state = "off";
-		};
-
-		usb2_act: led-usb2-act {
-			color = <LED_COLOR_ID_GREEN>;
-			function = "usb2-act";
-			gpios = <&pinctrl 10 GPIO_ACTIVE_LOW>;
-			default-state = "off";
+			trigger-sources = <&usb0>;
+			linux,default-trigger = "usbport";
 		};
 	};
 
