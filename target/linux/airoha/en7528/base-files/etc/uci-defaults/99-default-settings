@@ -11,4 +11,6 @@ uci -q get network.@globals[0] >/dev/null && {
 	uci commit network
 }
 
+[ -f /etc/init.d/overlay_sync ] && /etc/init.d/overlay_sync enable
+
 exit 0
