@@ -20,7 +20,7 @@ case "$board" in
     fi
     ucidef_set_led_netdev "internet" "INTERNET" "green:internet" "br-lan" "link tx rx"
     ucidef_set_led_wps "wps" "WPS" "green:wps"
-    ucidef_set_led_usbport "usb" "USB" "green:usb" "usb1-port1"
+    ucidef_set_led_usbport "usb" "USB" "green:usb" "usb1-port1" "usb1-port2" "usb2-port1" "usb2-port2"
     ;;
   tplink,xc220-g3v)
     ucidef_set_led_netdev "lan1" "lan1" "mt7530-0:09:green:lan" "lan1" "link tx rx"

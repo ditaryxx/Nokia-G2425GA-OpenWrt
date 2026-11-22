@@ -1,0 +1,35 @@
+From: ditaryxx <ditaryxx@gmail.com>
+Subject: [PATCH] mt7615: mux Pin 73 for Nokia G-2425G-A and Asus RT-AC1200-V2 5 GHz LED
+
+On the Nokia G-2425G-A and ASUS RT-AC1200 V2, the 5 GHz Wi-Fi LED is physically
+connected to Pin 73 (UART_RXD) of the MT7613/MT7663 chip.
+Multiplex Pin 73 from UART mode into LED function on initialization.
+
+Signed-off-by: ditaryxx <ditaryxx@gmail.com>
+--- a/mt7615/init.c
++++ b/mt7615/init.c
+@@ -9,6 +9,7 @@
+  */
+ 
+ #include <linux/etherdevice.h>
++#include <linux/of.h>
+ #include <linux/hwmon.h>
+ #include <linux/hwmon-sysfs.h>
+ #include "mt7615.h"
+@@ -497,6 +498,16 @@ mt7615_led_set_config(struct led_classde
+ 	addr = mt7615_reg_map(dev, MT_LED_CTRL);
+ 	mt76_wr(dev, addr, val);
+ 
++	if (is_mt7663(&dev->mt76) && (of_machine_is_compatible("nokia,g-2425g-a") ||
++				      of_machine_is_compatible("nokia,g2425ga") ||
++				      of_machine_is_compatible("asus,rt-ac1200-v2"))) {
++		val = mt76_rr(dev, 0x00000000);
++		if ((val & 0xc400) != 0xc400) {
++			val = (val & ~0xff00) | 0xc400;
++			mt76_wr(dev, 0x00000000, val);
++		}
++	}
++
+ 	mt76_connac_pm_unref(mphy, &dev->pm);
+ }
+ 

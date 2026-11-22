@@ -7,7 +7,7 @@ CPU_TYPE:=24kc
 FEATURES := $(filter-out mips16,$(FEATURES))
 KERNELNAME:=vmlinuz.bin
 
-DEFAULT_PACKAGES += kmod-leds-gpio kmod-gpio-button-hotplug wpad-basic-mbedtls
+DEFAULT_PACKAGES += kmod-leds-gpio kmod-gpio-button-hotplug kmod-usb-led-trig wpad-basic-mbedtls
 
 define Target/Description
 	Build firmware images for EcoNet EN7528 based boards.
