@@ -13,7 +13,7 @@ case "$INTERFACE" in
                     echo "$INTERFACE" > "$led/device_name" 2>/dev/null
                     echo 1 > "$led/link" 2>/dev/null
                     echo 1 > "$led/rx" 2>/dev/null
-                    echo 1 > "$led/tx" 2>/dev/null
+                    echo 0 > "$led/tx" 2>/dev/null
                 fi
             done
         else
@@ -23,7 +23,7 @@ case "$INTERFACE" in
                     echo "$INTERFACE" > "$led/device_name" 2>/dev/null
                     echo 1 > "$led/link" 2>/dev/null
                     echo 1 > "$led/rx" 2>/dev/null
-                    echo 1 > "$led/tx" 2>/dev/null
+                    echo 0 > "$led/tx" 2>/dev/null
                 fi
             done
         fi
