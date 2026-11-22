@@ -96,4 +96,9 @@ elif [ -c /dev/ttyS0 ]; then
     echo "OPENWRT BOOT COMPLETE !!" > /dev/ttyS0
 fi
 
+# Reset boot failure counter to ensure persistent OpenWrt boot across power cycles
+if [ -x /sbin/en75_chboot ]; then
+    /sbin/en75_chboot openwrt >/dev/null 2>&1 || true
+fi
+
 exit 0

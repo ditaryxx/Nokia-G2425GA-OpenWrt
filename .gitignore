@@ -16,7 +16,9 @@
 /logs
 /feeds
 /feeds.conf
-/files
+# /files
+!/files
+!/files/**
 /target/linux/feeds
 /overlay
 /package/feeds
