@@ -12,11 +12,11 @@ board=$(board_name)
 case "$board" in
   nokia,g-2425g-a|\
   nokia,g2425ga)
-    ucidef_set_led_netdev "wlan2g" "WLAN2G" "mt76-phy0" "phy0-ap0" "link rx"
+    ucidef_set_led_netdev "wlan2g" "WLAN2G" "mt76-phy0" "phy0-ap0" "link rx tx"
     if [ -d /sys/class/leds/mt76-phy3 ]; then
-      ucidef_set_led_netdev "wlan5g" "WLAN5G" "mt76-phy3" "phy3-ap0" "link rx"
+      ucidef_set_led_netdev "wlan5g" "WLAN5G" "mt76-phy3" "phy3-ap0" "link rx tx"
     else
-      ucidef_set_led_netdev "wlan5g" "WLAN5G" "mt76-phy1" "phy1-ap0" "link rx"
+      ucidef_set_led_netdev "wlan5g" "WLAN5G" "mt76-phy1" "phy1-ap0" "link rx tx"
     fi
     ucidef_set_led_netdev "internet" "INTERNET" "green:internet" "br-lan" "link tx rx"
     ucidef_set_led_wps "wps" "WPS" "green:wps"

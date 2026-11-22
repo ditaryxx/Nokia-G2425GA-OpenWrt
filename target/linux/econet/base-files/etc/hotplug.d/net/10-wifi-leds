@@ -1,0 +1,31 @@
+#!/bin/sh
+
+case "$INTERFACE" in
+    phy*ap*|wlan*)
+        [ "$ACTION" = "ifup" -o "$ACTION" = "add" ] || exit 0
+        freq=$(iw dev "$INTERFACE" info 2>/dev/null | grep -o '([0-9]* MHz)' | tr -d '() MHz')
+        [ -n "$freq" ] || exit 0
+
+        if [ "$freq" -lt 3000 ]; then
+            for led in /sys/class/leds/mt76-phy0 /sys/class/leds/mt76-phy2; do
+                if [ -d "$led" ]; then
+                    echo netdev > "$led/trigger" 2>/dev/null
+                    echo "$INTERFACE" > "$led/device_name" 2>/dev/null
+                    echo 1 > "$led/link" 2>/dev/null
+                    echo 1 > "$led/rx" 2>/dev/null
+                    echo 1 > "$led/tx" 2>/dev/null
+                fi
+            done
+        else
+            for led in /sys/class/leds/mt76-phy1 /sys/class/leds/mt76-phy3; do
+                if [ -d "$led" ]; then
+                    echo netdev > "$led/trigger" 2>/dev/null
+                    echo "$INTERFACE" > "$led/device_name" 2>/dev/null
+                    echo 1 > "$led/link" 2>/dev/null
+                    echo 1 > "$led/rx" 2>/dev/null
+                    echo 1 > "$led/tx" 2>/dev/null
+                fi
+            done
+        fi
+        ;;
+esac
