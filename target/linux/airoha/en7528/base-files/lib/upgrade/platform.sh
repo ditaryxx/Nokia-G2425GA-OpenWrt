@@ -45,5 +45,16 @@ platform_do_upgrade() {
 }
 
 platform_check_image() {
+  local board=$(board_name)
+
+  case "$board" in
+  nokia,g-2425g-a|\
+  nokia,g2425ga)
+    local magic=$(get_magic_long "$1")
+    if [ "$magic" = "32524448" ]; then
+      return 0
+    fi
+    ;;
+  esac
   return 0
 }
