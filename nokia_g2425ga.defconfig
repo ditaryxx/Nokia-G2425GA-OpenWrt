@@ -6,7 +6,6 @@ CONFIG_PACKAGE_apk-mbedtls=y
 # CONFIG_PACKAGE_opkg is not set
 # CONFIG_PACKAGE_luci-app-opkg is not set
 CONFIG_PACKAGE_luci-app-package-manager=y
-CONFIG_PACKAGE_luci-app-opkg=y
 CONFIG_TARGET_OPTIONS=y
 CONFIG_IMAGEOPT=y
 CONFIG_LIBCURL_COOKIES=y
