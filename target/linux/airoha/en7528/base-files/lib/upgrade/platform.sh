@@ -16,7 +16,7 @@ platform_do_upgrade() {
   nokia,g2425ga)
     [ -x /sbin/en75_chboot ] && /sbin/en75_chboot openwrt || true
     local magic=$(get_magic_long "$1")
-    if [ "$magic" = "32524448" ]; then
+    if [ "$magic" = "48445232" -o "$magic" = "32524448" ]; then
       echo "Flashing image directly to Bank 1 (image1)..."
       local mtdnum=$(find_mtd_index "image1")
       if [ -n "$mtdnum" ]; then
@@ -56,7 +56,7 @@ platform_check_image() {
   nokia,g-2425g-a|\
   nokia,g2425ga)
     local magic=$(get_magic_long "$1")
-    if [ "$magic" = "32524448" ]; then
+    if [ "$magic" = "48445232" -o "$magic" = "32524448" ]; then
       return 0
     fi
     ;;
