@@ -58,14 +58,14 @@
 		power_green: led-power-green {
 			color = <LED_COLOR_ID_GREEN>;
 			function = LED_FUNCTION_POWER;
-			gpios = <&pinctrl 28 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 		};
 
 		power_red: led-power-red {
 			color = <LED_COLOR_ID_RED>;
 			function = LED_FUNCTION_FAULT;
-			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 28 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
