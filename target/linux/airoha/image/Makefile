@@ -42,6 +42,16 @@ define Build/kernel-trx
 	mv $@.new $@
 endef
 
+# Build a vendor-accurate 280-byte HDR2 TRX with embedded Stage 2 TCboot for Nokia G-2425G-A cold boot
+define Build/nokia-g2425ga-trx
+	python3 $(TOPDIR)/target/linux/airoha/image/nokia-g2425ga-trx.py \
+		--kernel $@ \
+		--version $(VERSION_DIST)-$(REVISION) \
+		$(if $(TRX_LOADADDR),--loadaddr $(TRX_LOADADDR)) \
+		--output $@.new
+	mv $@.new $@
+endef
+
 # Free-bootbase variants decompress at 0x80002000. Add a jump to the normal
 # EN751221 kernel load address before compressing the image.
 define Build/tclinux-free-bootbase-jump

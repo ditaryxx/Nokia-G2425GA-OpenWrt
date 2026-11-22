@@ -25,6 +25,16 @@ define Build/kernel-trx
 	mv $@.new $@
 endef
 
+# Build a vendor-accurate 280-byte HDR2 TRX with embedded Stage 2 TCboot for Nokia G-2425G-A cold boot
+define Build/nokia-g2425ga-trx
+	python3 $(TOPDIR)/target/linux/econet/image/nokia-g2425ga-trx.py \
+		--kernel $@ \
+		--version $(VERSION_DIST)-$(REVISION) \
+		$(if $(TRX_LOADADDR),--loadaddr $(TRX_LOADADDR)) \
+		--output $@.new
+	mv $@.new $@
+endef
+
 # If TCSUPPORT_FREE_BOOTBASE is enabled, bootloader will decompress the kernel
 # at 0x80002000 instead of 0x80020000.
 #
