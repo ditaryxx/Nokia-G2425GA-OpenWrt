@@ -676,8 +676,6 @@
 			interrupt-names = "phy";
 			airoha,scu = <&scuclk>;
 
-			tx-disable-gpios = <&pinctrl 16 GPIO_ACTIVE_HIGH>;
-
 			#phy-cells = <0>;
 
 			status = "disabled";
