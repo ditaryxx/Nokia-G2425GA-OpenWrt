@@ -87,7 +87,11 @@ define Device/nokia_g2425ga
   $(call Device/tclinux-ubi)
   DEVICE_VENDOR := Nokia
   DEVICE_MODEL := G-2425G-A
+  SUPPORTED_DEVICES := nokia,g-2425g-a nokia,g2425ga
   FACTORY_SIZE := 34m
+  IMAGES := tclinux.trx sysupgrade.bin
+  IMAGE/sysupgrade.bin := append-kernel | pad-to $$$$(KERNEL_SIZE) | append-ubi | \
+    check-size $$$$(FACTORY_SIZE) | append-metadata
   TRX_LOADADDR := 0x80002000
   TRX_MODEL :=
   KERNEL := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \

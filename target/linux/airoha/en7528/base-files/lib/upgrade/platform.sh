@@ -17,16 +17,21 @@ platform_do_upgrade() {
     [ -x /sbin/en75_chboot ] && /sbin/en75_chboot openwrt || true
     local magic=$(get_magic_long "$1")
     if [ "$magic" = "32524448" ]; then
-      echo "Flashing tclinux.trx directly to Bank 1 (image1)..."
+      echo "Flashing image directly to Bank 1 (image1)..."
       local mtdnum=$(find_mtd_index "image1")
       if [ -n "$mtdnum" ]; then
-        flash_erase -q /dev/mtd$mtdnum 0 0
         mtd write "$1" "image1"
+        local conf_tar="/tmp/sysupgrade.tgz"
+        if [ -f "$conf_tar" ]; then
+          local ubimtd=$(find_mtd_index "ubi")
+          [ -n "$ubimtd" ] && ubiattach -m "$ubimtd" 2>/dev/null || true
+          nand_restore_config "$conf_tar" || true
+        fi
         return 0
       fi
     fi
     CI_KERNPART="image1_kernel"
-    CI_UBIPART="image1_rootfs"
+    CI_UBIPART="ubi"
     nand_do_upgrade "$1"
     ;;
   tplink,xc220-g3v)
