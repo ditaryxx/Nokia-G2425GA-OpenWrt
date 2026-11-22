@@ -1,1 +1,1 @@
-src-git luci https://github.com/openwrt/luci.git;openwrt-23.05
+src-git luci https://github.com/openwrt/luci.git;openwrt-25.12
