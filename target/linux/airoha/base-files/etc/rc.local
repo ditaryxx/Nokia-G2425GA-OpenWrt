@@ -94,6 +94,9 @@ wifi reload 2>/dev/null || true
     wifi reload >/dev/null 2>&1 || true
 ) &
 
+# Check USB status on boot and update USB LED
+[ -x /etc/hotplug.d/usb/10-usb-led ] && /etc/hotplug.d/usb/10-usb-led
+
 # Print single clean boot notification to serial console
 if [ -c /dev/console ]; then
     echo "OPENWRT BOOT COMPLETE !!" > /dev/console

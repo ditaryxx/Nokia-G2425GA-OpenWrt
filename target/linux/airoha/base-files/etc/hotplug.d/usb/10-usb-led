@@ -1,0 +1,8 @@
+#!/bin/sh
+
+devs=$(ls -d /sys/bus/usb/devices/[0-9]-[1-9]* 2>/dev/null | grep -v ':')
+if [ -n "$devs" ]; then
+    echo 1 > /sys/class/leds/green:usb/brightness 2>/dev/null
+else
+    echo 0 > /sys/class/leds/green:usb/brightness 2>/dev/null
+fi

@@ -3,4 +3,7 @@
 # Disable ujail for wpad/hostapd so hostapd can execute without sandbox permission denial
 rm -f /etc/capabilities/wpad.json
 
+# Check USB status on boot and update USB LED
+[ -x /etc/hotplug.d/usb/10-usb-led ] && /etc/hotplug.d/usb/10-usb-led
+
 exit 0
