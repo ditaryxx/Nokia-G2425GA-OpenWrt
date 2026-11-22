@@ -1,5 +1,10 @@
 #!/bin/sh
 
+# Auto-commit Bank 1 so TCboot never rolls back to Stock OS, and reset boot failure counter
+if [ -x /sbin/en75_chboot ]; then
+    /sbin/en75_chboot openwrt >/dev/null 2>&1 || true
+fi
+
 # Disable ujail for wpad/hostapd so hostapd can execute without sandbox permission denial
 rm -f /etc/capabilities/wpad.json
 
