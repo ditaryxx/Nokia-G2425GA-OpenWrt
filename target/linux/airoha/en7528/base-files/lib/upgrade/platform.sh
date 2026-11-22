@@ -15,6 +15,16 @@ platform_do_upgrade() {
   nokia,g-2425g-a|\
   nokia,g2425ga)
     [ -x /sbin/en75_chboot ] && /sbin/en75_chboot openwrt || true
+    local magic=$(get_magic_long "$1")
+    if [ "$magic" = "32524448" ]; then
+      echo "Flashing tclinux.trx directly to Bank 1 (image1)..."
+      local mtdnum=$(find_mtd_index "image1")
+      if [ -n "$mtdnum" ]; then
+        flash_erase -q /dev/mtd$mtdnum 0 0
+        mtd write "$1" "image1"
+        return 0
+      fi
+    fi
     CI_KERNPART="image1_kernel"
     CI_UBIPART="image1_rootfs"
     nand_do_upgrade "$1"
