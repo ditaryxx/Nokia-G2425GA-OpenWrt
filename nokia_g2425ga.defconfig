@@ -109,3 +109,7 @@ CONFIG_VERSION_SUPPORT_URL=""
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
 CONFIG_PACKAGE_cgi-io=y
+CONFIG_PACKAGE_wpad-mesh-mbedtls=y
+# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
+CONFIG_PACKAGE_luci-app-package-manager=y
+# CONFIG_PACKAGE_luci-app-opkg is not set
