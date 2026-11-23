@@ -1,4 +1,6 @@
-# CONFIG_FEED_packages is not set
+CONFIG_FEED_packages=y
+CONFIG_FEED_routing=y
+CONFIG_FEED_telephony=y
 # CONFIG_USE_MIPS16 is not set
 # CONFIG_GDB is not set
 CONFIG_USE_APK=y
