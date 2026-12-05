@@ -1,0 +1,35 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+case "$(board_name)" in
+	nokia,g-2425g-a|nokia,g2425ga)
+		;;
+	*)
+		exit 0
+		;;
+esac
+
+uci -q get system.led_lan1 >/dev/null && exit 0
+
+set_lan_led() {
+	local key="$1"
+	local sysfs="$2"
+
+	uci -q batch <<-EOF
+		set system.led_${key}='led'
+		set system.led_${key}.name='${key}'
+		set system.led_${key}.sysfs='${sysfs}'
+		set system.led_${key}.trigger='netdev'
+		set system.led_${key}.mode='link tx rx'
+		set system.led_${key}.dev='${key}'
+	EOF
+}
+
+set_lan_led lan1 mt7530-0:09:green:lan
+set_lan_led lan2 mt7530-0:0a:green:lan
+set_lan_led lan3 mt7530-0:0b:green:lan
+set_lan_led lan4 mt7530-0:0c:green:lan
+uci commit system
+
+exit 0

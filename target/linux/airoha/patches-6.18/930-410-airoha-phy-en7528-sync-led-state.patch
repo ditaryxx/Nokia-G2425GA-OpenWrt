@@ -1,0 +1,27 @@
+From: ditaryxx <ditaryxx@gmail.com>
+Subject: [PATCH] net: phy: airoha: sync EN7528/EN7580 LED state after config_init
+
+en7528_phy_config_init() and en7580_phy_config_init() write hardware LED
+control registers via en7528_ge_init_regs / en7580_ge_init_regs after
+probe without updating priv->led_state. As a result, turning a PHY LED
+off via sysfs (brightness = 0) skips clearing the hardware LED registers
+whenever netdev trigger was not previously activated in Linux.
+
+Call mtk_phy_leds_state_init(phydev) after en7528_en7580_phy_config_init()
+succeeds so priv->led_state reflects the initialized PHY LED registers.
+---
+ drivers/net/phy/mediatek/airoha-ge-soc.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+--- a/drivers/net/phy/mediatek/airoha-ge-soc.c
++++ b/drivers/net/phy/mediatek/airoha-ge-soc.c
+@@ -2823,6 +2823,9 @@ static int en7528_en7580_phy_config_init
+ 		ret = en7528_phy_config_init(phydev);
+ 	mutex_unlock(&shared->calib_lock);
+ 
++	if (!ret)
++		mtk_phy_leds_state_init(phydev);
++
+ 	return ret;
+ }
+ 
