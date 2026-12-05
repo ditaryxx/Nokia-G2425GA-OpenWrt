@@ -1,0 +1,209 @@
+From: ditaryxx <ditaryxx@gmail.com>
+Subject: [PATCH] mt7615: use MCU LED command for MT7663 on Nokia G-2425G-A
+
+On the Nokia G-2425G-A, the 5 GHz Wi-Fi LED (MT7663 Pin 73 / LED1) is
+controlled by N9 firmware (EXT_CMD_ID_LED = 0x17) rather than host MMIO
+writes to MT_LED_CTRL / MT_LED_STATUS, which leaves the LED blinking
+continuously on beacon TX and unable to be turned off via sysfs.
+
+Use blocking MCU LED control (SOLID_ON / SOLID_OFF) on Nokia G-2425G-A
+and fall back to Linux software blinking.
+---
+--- a/mt7615/init.c	2026-12-06 00:37:05.124000319 +0530
++++ b/mt7615/init.c	2026-12-06 00:39:16.604000327 +0530
+@@ -463,6 +463,23 @@
+ }
+ EXPORT_SYMBOL_GPL(mt7615_reg_map);
+ 
++static bool mt7615_is_nokia_g2425ga(struct mt7615_dev *dev)
++{
++	return is_mt7663(&dev->mt76) &&
++	       (of_machine_is_compatible("nokia,g-2425g-a") ||
++		of_machine_is_compatible("nokia,g2425ga"));
++}
++
++static void mt7615_nokia_mt7663_led_pinmux(struct mt7615_dev *dev)
++{
++	u32 val = mt76_rr(dev, 0x00000000);
++
++	if ((val & 0xc400) != 0xc400) {
++		val = (val & ~0xff00) | 0xc400;
++		mt76_wr(dev, 0x00000000, val);
++	}
++}
++
+ static void
+ mt7615_led_set_config(struct led_classdev *led_cdev,
+ 		      u8 delay_on, u8 delay_off)
+@@ -497,15 +514,10 @@
+ 	addr = mt7615_reg_map(dev, MT_LED_CTRL);
+ 	mt76_wr(dev, addr, val);
+ 
+-	if (is_mt7663(&dev->mt76) && (of_machine_is_compatible("nokia,g-2425g-a") ||
+-				      of_machine_is_compatible("nokia,g2425ga") ||
+-				      of_machine_is_compatible("asus,rt-ac1200-v2"))) {
+-		val = mt76_rr(dev, 0x00000000);
+-		if ((val & 0xc400) != 0xc400) {
+-			val = (val & ~0xff00) | 0xc400;
+-			mt76_wr(dev, 0x00000000, val);
+-		}
+-	}
++	if (mt7615_is_nokia_g2425ga(dev) ||
++	    (is_mt7663(&dev->mt76) &&
++	     of_machine_is_compatible("asus,rt-ac1200-v2")))
++		mt7615_nokia_mt7663_led_pinmux(dev);
+ 
+ 	mt76_connac_pm_unref(mphy, &dev->pm);
+ }
+@@ -514,8 +526,13 @@
+ 			 unsigned long *delay_on,
+ 			 unsigned long *delay_off)
+ {
++	struct mt76_phy *mphy = container_of(led_cdev, struct mt76_phy, leds.cdev);
++	struct mt7615_dev *dev = container_of(mphy->dev, struct mt7615_dev, mt76);
+ 	u8 delta_on, delta_off;
+ 
++	if (mt7615_is_nokia_g2425ga(dev))
++		return -EINVAL;
++
+ 	delta_off = max_t(u8, *delay_off / 10, 1);
+ 	delta_on = max_t(u8, *delay_on / 10, 1);
+ 
+@@ -535,6 +552,29 @@
+ }
+ EXPORT_SYMBOL_GPL(mt7615_led_set_brightness);
+ 
++int mt7615_led_set_brightness_blocking(struct led_classdev *led_cdev,
++				       enum led_brightness brightness)
++{
++	struct mt76_phy *mphy = container_of(led_cdev, struct mt76_phy, leds.cdev);
++	struct mt7615_dev *dev = container_of(mphy->dev, struct mt7615_dev, mt76);
++	int ret;
++
++	if (!test_bit(MT76_STATE_MCU_RUNNING, &dev->mphy.state))
++		return 0;
++
++	mt7615_mutex_acquire(dev);
++
++	mt7615_nokia_mt7663_led_pinmux(dev);
++	ret = mt7615_mcu_set_led(dev, mphy->leds.pin,
++				 brightness ? 0 : 1, 0, 0,
++				 !mphy->leds.al);
++
++	mt7615_mutex_release(dev);
++
++	return ret;
++}
++EXPORT_SYMBOL_GPL(mt7615_led_set_brightness_blocking);
++
+ int mt7615_register_ext_phy(struct mt7615_dev *dev)
+ {
+ 	struct mt7615_phy *phy = mt7615_ext_phy(dev);
+--- a/mt7615/mcu.c	2026-12-06 00:37:05.064000319 +0530
++++ b/mt7615/mcu.c	2026-12-06 00:39:16.604000327 +0530
+@@ -6,6 +6,7 @@
+  */
+ 
+ #include <linux/firmware.h>
++#include <linux/of.h>
+ #include "mt7615.h"
+ #include "mcu.h"
+ #include "mac.h"
+@@ -1745,7 +1746,17 @@
+ 			return ret;
+ 	}
+ 
+-	return mt7615_mcu_fw_log_2_host(dev, 0);
++	ret = mt7615_mcu_fw_log_2_host(dev, 0);
++	if (ret)
++		return ret;
++
++	if (IS_ENABLED(CONFIG_MT76_LEDS) && is_mt7663(&dev->mt76) &&
++	    (of_machine_is_compatible("nokia,g-2425g-a") ||
++	     of_machine_is_compatible("nokia,g2425ga")))
++		mt7615_led_set_brightness_blocking(&dev->mphy.leds.cdev,
++						   dev->mphy.leds.cdev.brightness);
++
++	return 0;
+ }
+ EXPORT_SYMBOL_GPL(mt7615_mcu_init);
+ 
+@@ -2625,3 +2636,22 @@
+ 	return mt76_mcu_send_msg(&dev->mt76, MCU_EXT_CMD(PROTECT_CTRL), &req,
+ 				 sizeof(req), true);
+ }
++
++int mt7615_mcu_set_led(struct mt7615_dev *dev, u8 index, u8 mode,
++		       u8 delay_on, u8 delay_off, bool reverse_polarity)
++{
++	struct {
++		__le32 led_idx;
++		__le32 led_enhance;
++	} __packed req = {
++		.led_idx = cpu_to_le32(index),
++		.led_enhance = cpu_to_le32(mode |
++					   ((u32)delay_off << 8) |
++					   ((u32)delay_on << 16) |
++					   (reverse_polarity ? BIT(30) : 0)),
++	};
++
++	return mt76_mcu_send_msg(&dev->mt76, MCU_EXT_CMD(LED_CTRL),
++				 &req, sizeof(req), false);
++}
++EXPORT_SYMBOL_GPL(mt7615_mcu_set_led);
+--- a/mt7615/mt7615.h	2026-12-06 00:37:05.184000319 +0530
++++ b/mt7615/mt7615.h	2026-12-06 00:39:16.604000327 +0530
+@@ -378,6 +378,8 @@
+ 			 unsigned long *delay_off);
+ void mt7615_led_set_brightness(struct led_classdev *led_cdev,
+ 			       enum led_brightness brightness);
++int mt7615_led_set_brightness_blocking(struct led_classdev *led_cdev,
++				       enum led_brightness brightness);
+ void mt7615_init_device(struct mt7615_dev *dev);
+ int mt7615_register_device(struct mt7615_dev *dev);
+ void mt7615_unregister_device(struct mt7615_dev *dev);
+@@ -407,6 +409,8 @@
+ void mt7615_mcu_rx_event(struct mt7615_dev *dev, struct sk_buff *skb);
+ int mt7615_mcu_rdd_send_pattern(struct mt7615_dev *dev);
+ int mt7615_mcu_fw_log_2_host(struct mt7615_dev *dev, u8 ctrl);
++int mt7615_mcu_set_led(struct mt7615_dev *dev, u8 index, u8 mode,
++		       u8 delay_on, u8 delay_off, bool reverse_polarity);
+ 
+ static inline bool mt7615_firmware_offload(struct mt7615_dev *dev)
+ {
+--- a/mt7615/pci_init.c	2026-12-06 00:37:05.196000319 +0530
++++ b/mt7615/pci_init.c	2026-12-06 00:39:16.604000327 +0530
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include <linux/etherdevice.h>
++#include <linux/of.h>
+ #include "mt7615.h"
+ #include "mac.h"
+ #include "eeprom.h"
+@@ -75,7 +76,14 @@
+ 
+ 	/* init led callbacks */
+ 	if (IS_ENABLED(CONFIG_MT76_LEDS)) {
+-		dev->mphy.leds.cdev.brightness_set = mt7615_led_set_brightness;
++		if (is_mt7663(&dev->mt76) &&
++		    (of_machine_is_compatible("nokia,g-2425g-a") ||
++		     of_machine_is_compatible("nokia,g2425ga")))
++			dev->mphy.leds.cdev.brightness_set_blocking =
++				mt7615_led_set_brightness_blocking;
++		else
++			dev->mphy.leds.cdev.brightness_set =
++				mt7615_led_set_brightness;
+ 		dev->mphy.leds.cdev.blink_set = mt7615_led_set_blink;
+ 	}
+ 
+--- a/mt76_connac_mcu.h	2026-12-06 00:37:04.912000319 +0530
++++ b/mt76_connac_mcu.h	2026-12-06 00:39:16.600000327 +0530
+@@ -1267,6 +1267,7 @@
+ 	MCU_EXT_CMD_CHANNEL_SWITCH = 0x08,
+ 	MCU_EXT_CMD_SET_TX_POWER_CTRL = 0x11,
+ 	MCU_EXT_CMD_FW_LOG_2_HOST = 0x13,
++	MCU_EXT_CMD_LED_CTRL = 0x17,
+ 	MCU_EXT_CMD_TXBF_ACTION = 0x1e,
+ 	MCU_EXT_CMD_EFUSE_BUFFER_MODE = 0x21,
+ 	MCU_EXT_CMD_THERMAL_PROT = 0x23,

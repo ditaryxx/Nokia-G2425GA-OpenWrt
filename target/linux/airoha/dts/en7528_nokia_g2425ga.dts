@@ -225,7 +225,7 @@
 		ieee80211-freq-limit = <5000000 6000000>;
 
 		led {
-			led-sources = <2>;
+			led-sources = <1>;
 			led-active-low;
 		};
 	};
@@ -283,6 +283,30 @@
 &gsw_phy4 {
 	status = "okay";
 	pinctrl-0 = <&swp4_led1>;
+};
+
+&gsw_phy1_led1 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+	function = LED_FUNCTION_LAN;
+};
+
+&gsw_phy2_led1 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+	function = LED_FUNCTION_LAN;
+};
+
+&gsw_phy3_led1 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+	function = LED_FUNCTION_LAN;
+};
+
+&gsw_phy4_led1 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+	function = LED_FUNCTION_LAN;
 };
 
 &spi0 {
