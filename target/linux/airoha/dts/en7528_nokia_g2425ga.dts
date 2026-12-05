@@ -162,14 +162,14 @@
 
 		key-wifi {
 			label = "wifi";
-			gpios = <&pinctrl 30 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 32 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_RFKILL>;
 			debounce-interval = <60>;
 		};
 
 		key-wps {
 			label = "wps";
-			gpios = <&pinctrl 32 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 30 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_WPS_BUTTON>;
 			debounce-interval = <60>;
 		};
