@@ -6,7 +6,9 @@ rm -f /etc/capabilities/wpad.json
 # Extract factory calibration binaries from UBI config volume (mtd9)
 fwdir="/lib/firmware/mediatek"
 mkdir -p "$fwdir"
-if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; then
+sz_5g=$(wc -c < "$fwdir/mt7615_eeprom.bin" 2>/dev/null || echo 0)
+sz_2g=$(wc -c < "$fwdir/mt7603_eeprom.bin" 2>/dev/null || echo 0)
+if [ "$sz_5g" -lt 19880 ] || [ "$sz_2g" -lt 1024 ]; then
     cfg_mtd=$(grep -m1 '"config"' /proc/mtd | cut -d: -f1 | sed 's/mtd//')
     if [ -n "$cfg_mtd" ]; then
         ubi_num=""
@@ -33,12 +35,15 @@ if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; t
             cfg_mnt="/tmp/cfg_cal"
             mkdir -p "$cfg_mnt"
             if mount -t ubifs -o ro "ubi${ubi_num}:configs" "$cfg_mnt" 2>/dev/null; then
-                if [ -s "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" ]; then
+                if [ "$sz_5g" -lt 19880 ] && [ -s "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" ]; then
                     cp "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" "$fwdir/mt7615_eeprom.bin"
-                    dd if=/dev/zero bs=1 count=$((19880 - 1536)) >> "$fwdir/mt7615_eeprom.bin" 2>/dev/null
+                    cur_5g=$(wc -c < "$fwdir/mt7615_eeprom.bin")
+                    [ "$cur_5g" -lt 19880 ] && dd if=/dev/zero bs=1 count=$((19880 - cur_5g)) >> "$fwdir/mt7615_eeprom.bin" 2>/dev/null
                 fi
-                if [ -s "$cfg_mnt/RT30xxEEPROM.bin" ]; then
+                if [ "$sz_2g" -lt 1024 ] && [ -s "$cfg_mnt/RT30xxEEPROM.bin" ]; then
                     cp "$cfg_mnt/RT30xxEEPROM.bin" "$fwdir/mt7603_eeprom.bin"
+                    cur_2g=$(wc -c < "$fwdir/mt7603_eeprom.bin")
+                    [ "$cur_2g" -lt 1024 ] && dd if=/dev/zero bs=1 count=$((1024 - cur_2g)) >> "$fwdir/mt7603_eeprom.bin" 2>/dev/null
                 fi
                 umount "$cfg_mnt" 2>/dev/null
             fi

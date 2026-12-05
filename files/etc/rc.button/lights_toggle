@@ -1,0 +1,19 @@
+#!/bin/sh
+
+[ "${ACTION}" = "released" ] || exit 0
+
+STATE_FILE="/tmp/leds_disabled"
+
+if [ -f "$STATE_FILE" ]; then
+	rm -f "$STATE_FILE"
+	/etc/init.d/led restart 2>/dev/null || true
+	[ -d /sys/class/leds/green:power ] && echo 1 > /sys/class/leds/green:power/brightness 2>/dev/null
+else
+	touch "$STATE_FILE"
+	for led in /sys/class/leds/*; do
+		[ -e "$led/trigger" ] && echo none > "$led/trigger" 2>/dev/null
+		[ -e "$led/brightness" ] && echo 0 > "$led/brightness" 2>/dev/null
+	done
+fi
+
+return 0

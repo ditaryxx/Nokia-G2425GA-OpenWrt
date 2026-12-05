@@ -149,28 +149,34 @@
 
 		key-reset {
 			label = "reset";
-			gpios = <&pinctrl 17 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 0 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_RESTART>;
+			debounce-interval = <60>;
+		};
+	};
+
+	/* only GPIO0-GPIO15 can raise an interrupt, poll the rest */
+	keys-polled {
+		compatible = "gpio-keys-polled";
+		poll-interval = <60>;
+
+		key-wifi {
+			label = "wifi";
+			gpios = <&pinctrl 30 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RFKILL>;
 			debounce-interval = <60>;
 		};
 
 		key-wps {
 			label = "wps";
-			gpios = <&pinctrl 16 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 32 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_WPS_BUTTON>;
-			debounce-interval = <60>;
-		};
-
-		key-wifi {
-			label = "wifi";
-			gpios = <&pinctrl 34 GPIO_ACTIVE_LOW>;
-			linux,code = <KEY_RFKILL>;
 			debounce-interval = <60>;
 		};
 
 		key-led {
 			label = "led";
-			gpios = <&pinctrl 18 GPIO_ACTIVE_LOW>;
+			gpios = <&pinctrl 34 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_LIGHTS_TOGGLE>;
 			debounce-interval = <60>;
 		};
@@ -261,18 +267,22 @@
 
 &gsw_phy1 {
 	status = "okay";
+	pinctrl-0 = <&swp1_led1>;
 };
 
 &gsw_phy2 {
 	status = "okay";
+	pinctrl-0 = <&swp2_led1>;
 };
 
 &gsw_phy3 {
 	status = "okay";
+	pinctrl-0 = <&swp3_led1>;
 };
 
 &gsw_phy4 {
 	status = "okay";
+	pinctrl-0 = <&swp4_led1>;
 };
 
 &spi0 {

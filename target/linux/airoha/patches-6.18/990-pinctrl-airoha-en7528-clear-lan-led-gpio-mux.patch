@@ -1,0 +1,55 @@
+From: ditaryxx <ditaryxx@gmail.com>
+Subject: [PATCH] pinctrl: airoha: en7528: clear LAN LED mux bits on GPIO request
+
+On EcoNet EN7528 boards such as the Nokia G-2425G-A, TCBoot leaves the
+LAN0..LAN3 PHY LED mux bits (bits 4..11 in REG_PON_I2C_MODE) set at
+power-on, which overrides GPIO30..GPIO37 even when the switch PHYs do
+not claim the led0 pinctrl groups.
+
+Register gpio_muxes entries for GPIO30..GPIO37 so requesting any of those
+pins as a GPIO clears its corresponding LAN LED mux bit back to GPIO mode.
+
+Signed-off-by: ditaryxx <ditaryxx@gmail.com>
+---
+ drivers/pinctrl/airoha/pinctrl-en7528.c | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+--- a/drivers/pinctrl/airoha/pinctrl-en7528.c
++++ b/drivers/pinctrl/airoha/pinctrl-en7528.c
+@@ -1152,6 +1152,27 @@
+ 	PINCTRL_CONF_DESC(49, REG_I2C_SDA_E4, SPI_MISO_CONF_MASK),
+ };
+ 
++#define EN7528_GPIO_MUX(_pin, _mask)				\
++	{							\
++		.pin = (_pin),					\
++		.mux = AIROHA_FUNC_MUX,				\
++		.reg = {					\
++			.offset = REG_PON_I2C_MODE,		\
++			.mask = (_mask),			\
++		},						\
++	}
++
++static const struct airoha_pinctrl_gpio_mux en7528_gpio_muxes[] = {
++	EN7528_GPIO_MUX(30, GPIO_LAN0_LED0_MODE_MASK),
++	EN7528_GPIO_MUX(31, GPIO_LAN0_LED1_MODE_MASK),
++	EN7528_GPIO_MUX(32, GPIO_LAN1_LED0_MODE_MASK),
++	EN7528_GPIO_MUX(33, GPIO_LAN1_LED1_MODE_MASK),
++	EN7528_GPIO_MUX(34, GPIO_LAN2_LED0_MODE_MASK),
++	EN7528_GPIO_MUX(35, GPIO_LAN2_LED1_MODE_MASK),
++	EN7528_GPIO_MUX(36, GPIO_LAN3_LED0_MODE_MASK),
++	EN7528_GPIO_MUX(37, GPIO_LAN3_LED1_MODE_MASK),
++};
++
+ static const struct airoha_pinctrl_match_data pinctrl_match_data = {
+ 	.chip_scu_compatible = "econet,en7528-chip-scu",
+ 	.pinctrl_name = KBUILD_MODNAME,
+@@ -1164,6 +1185,8 @@
+ 	.num_funcs = ARRAY_SIZE(pinctrl_funcs),
+ 	/* only GPIO0-GPIO15 can raise an interrupt */
+ 	.num_irq = 16,
++	.gpio_muxes = en7528_gpio_muxes,
++	.num_gpio_muxes = ARRAY_SIZE(en7528_gpio_muxes),
+ 	.confs_info = {
+ 		[AIROHA_PINCTRL_CONFS_PULLUP] = {
+ 			.confs = pinctrl_pullup_conf,
