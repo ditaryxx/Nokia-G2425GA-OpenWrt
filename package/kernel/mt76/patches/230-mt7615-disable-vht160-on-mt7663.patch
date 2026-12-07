@@ -1,0 +1,20 @@
+From: OpenWrt
+Subject: [PATCH] wifi: mt76: mt7615: do not advertise VHT160 on MT7663
+
+MT7663 hardware supports at most 80 MHz channel width in 5 GHz (2x2 VHT80),
+not 160 MHz / 80+80 MHz. Do not enable VHT160 capability bits in
+mt7615_cap_dbdc_disable() when running on MT7663.
+
+---
+--- a/mt7615/init.c
++++ b/mt7615/init.c
+@@ -436,7 +436,8 @@
+ static void
+ mt7615_cap_dbdc_disable(struct mt7615_dev *dev)
+ {
+-	dev->mphy.sband_5g.sband.vht_cap.cap |=
++	if (!is_mt7663(&dev->mt76))
++		dev->mphy.sband_5g.sband.vht_cap.cap |=
+ 			IEEE80211_VHT_CAP_SHORT_GI_160 |
+ 			IEEE80211_VHT_CAP_SUPP_CHAN_WIDTH_160_80PLUS80MHZ;
+ 	dev->mphy.antenna_mask = dev->chainmask;
