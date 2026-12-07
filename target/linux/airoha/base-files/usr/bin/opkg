@@ -1,5 +1,0 @@
-#!/bin/sh
-/bin/opkg "$@"
-ret=$?
-sync
-exit $ret
