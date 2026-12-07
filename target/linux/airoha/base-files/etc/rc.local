@@ -11,6 +11,7 @@ rm -f /etc/capabilities/wpad.json
 # Extract factory calibration binaries from UBI config volume (mtd9)
 fwdir="/lib/firmware/mediatek"
 mkdir -p "$fwdir"
+extracted_cal=0
 if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; then
     cfg_mtd=$(grep -m1 '"config"' /proc/mtd | cut -d: -f1 | sed 's/mtd//')
     if [ -n "$cfg_mtd" ]; then
@@ -41,9 +42,11 @@ if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; t
                 if [ -s "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" ]; then
                     cp "$cfg_mnt/bin_ac/RT30xxEEPROM.bin" "$fwdir/mt7615_eeprom.bin"
                     dd if=/dev/zero bs=1 count=$((19880 - 1536)) >> "$fwdir/mt7615_eeprom.bin" 2>/dev/null
+                    extracted_cal=1
                 fi
                 if [ -s "$cfg_mnt/RT30xxEEPROM.bin" ]; then
                     cp "$cfg_mnt/RT30xxEEPROM.bin" "$fwdir/mt7603_eeprom.bin"
+                    extracted_cal=1
                 fi
                 umount "$cfg_mnt" 2>/dev/null
             fi
@@ -55,44 +58,36 @@ if [ ! -s "$fwdir/mt7615_eeprom.bin" ] || [ ! -s "$fwdir/mt7603_eeprom.bin" ]; t
     fi
 fi
 
-# Ensure wireless country is Panama (PA)
-if ! grep -qs "country 'PA'" /etc/config/wireless 2>/dev/null; then
-    rm -f /etc/config/wireless
-fi
-
-# If wireless config is not present, generate standard OpenWrt defaults
+# Initialize default wireless config on first boot only; never overwrite user settings
+wifi_initialized=0
 if [ ! -f /etc/config/wireless ]; then
     wifi config
+    if [ -f /etc/config/wireless ]; then
+        # 2.4 GHz Radio (MT7603)
+        uci -q set wireless.radio0.disabled='0'
+        uci -q set wireless.radio0.country='PA'
+        uci -q set wireless.radio0.channel='auto'
+        uci -q set wireless.default_radio0.disabled='0'
+        uci -q set wireless.default_radio0.ssid='OpenWrt-2.4G'
+        uci -q set wireless.default_radio0.encryption='none'
+
+        # 5 GHz Radio (MT7615)
+        uci -q set wireless.radio1.disabled='0'
+        uci -q set wireless.radio1.country='PA'
+        uci -q set wireless.radio1.channel='auto'
+        uci -q set wireless.default_radio1.disabled='0'
+        uci -q set wireless.default_radio1.ssid='OpenWrt-5G'
+        uci -q set wireless.default_radio1.encryption='none'
+        uci -q commit wireless
+        wifi_initialized=1
+    fi
 fi
 
-# 2.4 GHz Radio (MT7603)
-uci -q set wireless.radio0.disabled='0'
-uci -q set wireless.radio0.country='PA'
-uci -q set wireless.radio0.channel='1'
-uci -q set wireless.default_radio0.disabled='0'
-uci -q set wireless.default_radio0.ssid='OpenWrt-2.4G'
-uci -q set wireless.default_radio0.encryption='none'
-
-# 5 GHz Radio (MT7615)
-uci -q set wireless.radio1.disabled='0'
-uci -q set wireless.radio1.country='PA'
-uci -q set wireless.radio1.channel='36'
-uci -q set wireless.default_radio1.disabled='0'
-uci -q set wireless.default_radio1.ssid='OpenWrt-5G'
-uci -q set wireless.default_radio1.encryption='none'
-uci -q commit wireless
-
-# Restart wpad without ujail and reload wifi
-/etc/init.d/wpad restart 2>/dev/null || true
-wifi reload 2>/dev/null || true
-
-# Background kick to ensure beaconing starts immediately on boot without manual scan
-(
-    sleep 3
-    iw dev phy0-ap0 scan trigger >/dev/null 2>&1 || true
-    iw dev phy1-ap0 scan trigger >/dev/null 2>&1 || true
-    wifi reload >/dev/null 2>&1 || true
-) &
+# Restart wpad and reload wifi only when calibration or initial wireless config was just created
+if [ "$extracted_cal" -eq 1 ] || [ "$wifi_initialized" -eq 1 ]; then
+    /etc/init.d/wpad restart 2>/dev/null || true
+    wifi reload 2>/dev/null || true
+fi
 
 # Check USB status on boot and update USB LED
 [ -x /etc/hotplug.d/usb/10-usb-led ] && /etc/hotplug.d/usb/10-usb-led

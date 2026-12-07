@@ -2,7 +2,7 @@
 
 import {
 	append, append_raw, append_vars, dump_config, flush_config, set_default,
-	wiphy_info, wiphy_band
+	wiphy_info, wiphy_band, log
 } from 'wifi.common';
 import { validate } from 'wifi.validate';
 import * as netifd from 'wifi.netifd';
@@ -492,6 +492,42 @@ function device_capabilities(config) {
 	phy_features.ftm_responder = device_extended_features(phy.extended_features, NL80211_EXT_FEATURE_ENABLE_FTM_RESPONDER);
 	phy_features.radar_background = device_extended_features(phy.extended_features, NL80211_EXT_FEATURE_RADAR_BACKGROUND);
 	phy_features.cipher_gcmp256 = iface.phy_cipher_gcmp256(phy);
+	phy_features.radar_detect = false;
+	for (let comb in phy.interface_combinations) {
+		if (comb.radar_detect_widths) {
+			phy_features.radar_detect = true;
+			break;
+		}
+	}
+	phy_features.freqs = {};
+	for (let f in band?.freqs)
+		phy_features.freqs[f.freq] = f;
+}
+
+function band_5g_has_non_dfs_160(freqs, channel) {
+	let blocks = [
+		[ 36, 64 ],
+		[ 100, 128 ],
+		[ 149, 177 ],
+	];
+
+	for (let b in blocks) {
+		if (channel > 0 && (channel < b[0] || channel > b[1]))
+			continue;
+
+		let ok = true;
+		for (let ch = b[0]; ch <= b[1]; ch += 4) {
+			let f = freqs[5000 + ch * 5];
+			if (!f || f.disabled || f.radar) {
+				ok = false;
+				break;
+			}
+		}
+		if (ok)
+			return true;
+	}
+
+	return false;
 }
 
 function generate(config) {
@@ -528,6 +564,25 @@ function generate(config) {
 		delete config.enable_background_radar;
 	else
 		set_default(config, 'enable_background_radar', false);
+
+	if (!phy_features.radar_detect) {
+		set_default(config, 'acs_exclude_dfs', true);
+
+		if (config.band == '5g') {
+			if (config.channel > 0 && phy_features.freqs[5000 + config.channel * 5]?.radar) {
+				log(`${config.phy}: channel ${config.channel} requires DFS radar detection which is unsupported; falling back to non-DFS auto channel selection`);
+				config.channel = 0;
+				config.frequency = null;
+				config.acs_exclude_dfs = true;
+			}
+			if (config.htmode in [ 'VHT160', 'HE160', 'EHT160' ] &&
+			    !band_5g_has_non_dfs_160(phy_features.freqs, config.channel)) {
+				let fallback_htmode = substr(config.htmode, 0, -3) + '80';
+				log(`${config.phy}: ${config.htmode} requires DFS radar detection in this regdomain; falling back to ${fallback_htmode}`);
+				config.htmode = fallback_htmode;
+			}
+		}
+	}
 
 	append_vars(config, [ 'acs_chan_bias', 'acs_exclude_dfs', 'enable_background_radar' ]);
 

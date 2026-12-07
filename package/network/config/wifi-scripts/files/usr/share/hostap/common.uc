@@ -89,8 +89,8 @@ function netdev_macaddr_set(name, macaddr)
 	if (cur && lc(trim(cur)) == lc(macaddr))
 		return;
 
-	if (!rtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, change: 1, flags: 0 }) ||
-	    !rtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, address: macaddr }))
+	if (rtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, change: 1, flags: 0 }) === false || rtnl.error() ||
+	    rtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, address: macaddr }) === false || rtnl.error())
 		warn(`Could not set MAC address ${macaddr} on ${name}: ${rtnl.error()}\n`);
 }
 
@@ -178,7 +178,7 @@ function wdev_set_mesh_params(name, data)
 function wdev_set_up(name, up)
 {
 	let ret = rtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, change: 1, flags: up ? 1 : 0 });
-	if (!ret)
+	if (ret === false || rtnl.error())
 		return rtnl.error() ?? "Could not set the interface flags";
 
 	return null;
