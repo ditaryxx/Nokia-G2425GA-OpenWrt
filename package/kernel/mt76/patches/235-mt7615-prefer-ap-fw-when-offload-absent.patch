@@ -1,0 +1,20 @@
+From: OpenWrt
+Subject: [PATCH] wifi: mt76: mt7615: default prefer_offload_fw=0 for AP-only firmware
+
+When only kmod-mt7663-firmware-ap is packaged (without kmod-mt7663-firmware-sta),
+mt7663pr2h.bin is absent and probing it first triggers an unnecessary firmware
+fallback cycle during boot. Default prefer_offload_fw to false when
+CONFIG_MT7663_PREFER_AP_FW is defined.
+
+---
+--- a/mt7615/mcu.c
++++ b/mt7615/mcu.c
+@@ -12,7 +12,7 @@
+ #include "mac.h"
+ #include "eeprom.h"
+ 
+-static bool prefer_offload_fw = true;
++static bool prefer_offload_fw = !IS_ENABLED(CONFIG_MT7663_PREFER_AP_FW);
+ module_param(prefer_offload_fw, bool, 0644);
+ MODULE_PARM_DESC(prefer_offload_fw,
+ 		 "Prefer client mode offload firmware (MT7663)");

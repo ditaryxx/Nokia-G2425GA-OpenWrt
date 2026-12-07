@@ -25,6 +25,8 @@ PKG_CONFIG_DEPENDS += \
 	CONFIG_PACKAGE_kmod-mt76x2 \
 	CONFIG_PACKAGE_kmod-mt76x2u \
 	CONFIG_PACKAGE_kmod-mt7603 \
+	CONFIG_PACKAGE_kmod-mt7663-firmware-ap \
+	CONFIG_PACKAGE_kmod-mt7663-firmware-sta \
 	CONFIG_PACKAGE_CFG80211_TESTMODE
 
 STAMP_CONFIGURED_DEPENDS := $(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h
@@ -457,6 +459,11 @@ ifdef CONFIG_PACKAGE_kmod-mt76-sdio
 endif
 ifdef CONFIG_PACKAGE_kmod-mt7615-common
   PKG_MAKE_FLAGS += CONFIG_MT7615_COMMON=m
+  ifdef CONFIG_PACKAGE_kmod-mt7663-firmware-ap
+    ifndef CONFIG_PACKAGE_kmod-mt7663-firmware-sta
+      NOSTDINC_FLAGS += -DCONFIG_MT7663_PREFER_AP_FW
+    endif
+  endif
 endif
 ifdef CONFIG_PACKAGE_kmod-mt7615e
   PKG_MAKE_FLAGS += CONFIG_MT7615E=m
