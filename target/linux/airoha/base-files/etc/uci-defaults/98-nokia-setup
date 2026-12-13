@@ -1,5 +1,11 @@
 #!/bin/sh
 
+case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in
+nokia,g-2425g-a|\
+nokia,g2425ga) ;;
+*) exit 0 ;;
+esac
+
 # Web UI concurrency (safe to repeat on every upgrade)
 uci -q delete uhttpd.main.lua_prefix
 uci set uhttpd.main.max_requests='10'
