@@ -88,7 +88,7 @@ define Device/nokia_g2425ga
     nokia-g2425ga-trx
   KERNEL_INITRAMFS := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
     nokia-g2425ga-trx
-  DEVICE_PACKAGES := kmod-usb2 kmod-usb3 kmod-ledtrig-usbport kmod-mt7603 kmod-mt7615e kmod-mt7663-firmware-ap
+  DEVICE_PACKAGES := kmod-usb2 kmod-usb3 kmod-usb-ledtrig-usbport kmod-mt7603 kmod-mt7615e kmod-mt7663-firmware-ap
   DEVICE_DTS := en7528_nokia_g2425ga
 endef
 TARGET_DEVICES += nokia_g2425ga
