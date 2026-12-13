@@ -747,10 +747,6 @@ sub install {
 		refresh_config($opts{d});
 	}
 
-	if (-d 'feeds/luci/contrib/package') {
-		system("find feeds/luci/contrib/package/ -name Makefile -exec sed -i 's/PKG_MIRROR_HASH:=.*/PKG_MIRROR_HASH:=skip/g' {} + 2>/dev/null");
-	}
-
 	return $ret;
 }
 
