@@ -3,19 +3,15 @@
 """
 Nokia G-2425G-A TRX Firmware Packaging Tool.
 Constructs the vendor-accurate 280-byte (0x118) HDR2 TRX header,
-embeds the Stage 2 TCboot bootram payload at offset 0x9c, and computes
-the complemented CRC-32 checksum over the concatenated payload.
+optionally embeds the Stage 2 TCboot bootram payload at offset 0x9c,
+and computes the complemented CRC-32 checksum over the concatenated payload.
 """
 
 import argparse
-import base64
 import struct
 import sys
 import zlib
 from pathlib import Path
-
-# Built-in Stage 2 TCboot (82,630 bytes LZMA, boardType: G2425GA)
-EMBEDDED_BOOTRAM_B64 = ""
 
 
 def main():
@@ -33,7 +29,14 @@ def main():
     if args.bootram and args.bootram.is_file():
         bootram_data = args.bootram.read_bytes()
     else:
-        bootram_data = base64.b64decode(EMBEDDED_BOOTRAM_B64)
+        default_bootram = Path(__file__).resolve().parent / "nokia-g2425ga-bootram.bin"
+        if default_bootram.is_file():
+            bootram_data = default_bootram.read_bytes()
+        else:
+            bootram_data = b""
+            print("nokia-g2425ga-trx: warning: Stage 2 TCboot bootram sidecar "
+                  "not found, image will not cold-boot on the stock bootloader",
+                  file=sys.stderr)
 
     rootfs_data = args.rootfs.read_bytes() if args.rootfs and args.rootfs.is_file() else b""
 
