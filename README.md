@@ -45,8 +45,9 @@ The Nokia G-2425G-A utilizes a dual-bank NAND layout:
 - **Bank 1 (`image1`, `/dev/mtd4`):** Flashed with OpenWrt.
 
 This repository ships a prebuilt `tclinux.trx` image and the standalone `flash_mtd4`
-flasher in the root, so a first install does not require building. For the full
-walkthrough and troubleshooting, see [`FLASH-GUIDE.md`](FLASH-GUIDE.md).
+flasher in the root, so a first install does not require building. The bundled image
+includes the Stage 2 TCboot bootram, so it survives a full power cycle (cold boot).
+For the full walkthrough and troubleshooting, see [`FLASH-GUIDE.md`](FLASH-GUIDE.md).
 
 ### Flashing from Stock OS:
 
