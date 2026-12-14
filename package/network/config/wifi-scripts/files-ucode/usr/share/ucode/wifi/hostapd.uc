@@ -566,7 +566,11 @@ function generate(config) {
 		set_default(config, 'enable_background_radar', false);
 
 	if (!phy_features.radar_detect) {
-		set_default(config, 'acs_exclude_dfs', true);
+		/* acs_exclude_dfs has a schema default of false, so
+		 * set_default() below would never apply. Force it instead:
+		 * ACS must not pick a DFS channel on a phy that cannot run
+		 * radar detection. */
+		config.acs_exclude_dfs = true;
 
 		if (config.band == '5g') {
 			if (config.channel > 0 && phy_features.freqs[5000 + config.channel * 5]?.radar) {
