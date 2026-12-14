@@ -43,8 +43,7 @@ define Build/kernel-trx
 endef
 
 # Build a vendor-accurate 280-byte HDR2 TRX for Nokia G-2425G-A cold boot.
-# The Stage 2 TCboot bootram is read from image/nokia-g2425ga-bootram.bin when
-# present; that file is not part of the source tree.
+# The Stage 2 TCboot bootram is read from image/nokia-g2425ga-bootram.bin.
 define Build/nokia-g2425ga-trx
 	python3 $(TOPDIR)/target/linux/airoha/image/nokia-g2425ga-trx.py \
 		--kernel $@ \

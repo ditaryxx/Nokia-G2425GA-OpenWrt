@@ -179,5 +179,6 @@ boot ends with `OPENWRT BOOT COMPLETE !!`. The default LAN address is `192.168.1
 - Keep the stock Bank 0 intact; it is the only recovery path without external flashing hardware.
 - Use the LAN ports, not Wi-Fi, for the transfer.
 - Stop the Python HTTP server when done.
-- The `*.trx` image and any bootram sidecar (`nokia-g2425ga-bootram.bin`) are build artifacts and must
-  not be committed to the repository.
+- The bundled `tclinux.trx` includes the Stage 2 TCboot bootram required for cold boot.
+- A source build reads `target/linux/airoha/image/nokia-g2425ga-bootram.bin`; the image build fails
+  instead of producing a TRX that cannot cold-boot.
