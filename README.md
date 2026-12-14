@@ -99,9 +99,38 @@ For the full walkthrough and troubleshooting, see [`FLASH-GUIDE.md`](FLASH-GUIDE
    ```
 
 After reboot the default LAN address is `192.168.1.1`. Bank 0 remains the stock system;
-from OpenWrt, `en75_chboot factory` switches back to it. To flash a freshly built image,
-replace `tclinux.trx` with
-`bin/targets/airoha/en7528/openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx`.
+from OpenWrt, `en75_chboot factory` switches back to it.
+
+### Updating OpenWrt (sysupgrade)
+
+The bundled `tclinux.trx` is only for the **first install from stock**. Once OpenWrt is
+running, update by flashing the latest **`sysupgrade.bin`** from the GitHub Releases
+page — do not flash the TRX again from stock for an update.
+
+- Latest release: <https://github.com/ditaryxx/Nokia-G2425GA-OpenWrt/releases/latest>
+- Download the asset ending in `-squashfs-sysupgrade.bin`.
+
+Flash it from LuCI (**System → Backup / Flash Firmware → Flash image…**) or from the
+OpenWrt shell:
+
+```sh
+cd /tmp
+# Pick the latest asset from the release page, or fetch it with the GitHub API:
+url=$(wget -qO- https://api.github.com/repos/ditaryxx/Nokia-G2425GA-OpenWrt/releases/latest \
+  | grep -o 'https://[^"]*-squashfs-sysupgrade.bin')
+wget -O sysupgrade.bin "$url"
+sha256sum sysupgrade.bin
+sysupgrade sysupgrade.bin
+```
+
+`sysupgrade` keeps your configuration by default; add `-n` for a clean install without
+keeping settings. The update writes only Bank 1 and leaves the stock Bank 0 recovery
+system untouched.
+
+To update with a locally built image, use
+`bin/targets/airoha/en7528/openwrt-airoha-en7528-nokia_g2425ga-squashfs-sysupgrade.bin`
+with the same `sysupgrade` command. To make a fresh install from stock with a locally
+built image, use the matching `...-squashfs-tclinux.trx` instead.
 
 ---
 
