@@ -20,7 +20,7 @@ This repository provides an open-source, upstream OpenWrt distribution with full
 
 ## 2. Default Configuration
 
-On boot after installation, the firmware automatically initializes with standard, secure defaults:
+On boot after installation, the firmware automatically initializes with standard defaults:
 
 * **LAN Network:**
   * IP: `192.168.1.1`
@@ -29,8 +29,8 @@ On boot after installation, the firmware automatically initializes with standard
   * DHCP Server: Active (`192.168.1.100` – `192.168.1.250`)
 * **Wi-Fi:**
   * Regulatory Domain: Panama (`PA` - enables up to 36 dBm EIRP and full 5 GHz channel range)
-  * **2.4 GHz:** `OpenWrt-2.4G` (Channel 1, 20 MHz, 35 dBm)
-  * **5 GHz:** `OpenWrt-5G` (Channel 36/40, 80 MHz, 27 dBm / 501 mW)
+  * **2.4 GHz:** `OpenWrt-2.4G` (automatic channel, 20 MHz, 35 dBm)
+  * **5 GHz:** `OpenWrt-5G` (automatic channel, 80 MHz, 27 dBm / 501 mW)
   * Factory EEPROM calibrations are automatically extracted from the UBI `config` partition (`/dev/mtd9`, volume `configs`) into `/lib/firmware/mediatek/`.
 * **Serial Console:**
   * Baud rate: `115200 8N1` (`ttyS0`)
@@ -42,12 +42,12 @@ On boot after installation, the firmware automatically initializes with standard
 
 The Nokia G-2425G-A utilizes a dual-bank NAND layout:
 - **Bank 0 (`tclinux`):** Kept intact with factory Stock OS for safety and recovery.
-- **Bank 1 (`image1`):** Flashed with OpenWrt (`openwrt-nokia-g2425ga.trx`).
+- **Bank 1 (`image1`):** Flashed with OpenWrt (`openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx`).
 
 ### Flashing from Stock OS:
 1. Copy the compiled firmware image to `/tmp/tclinux.trx`:
    ```sh
-   scp openwrt-nokia-g2425ga.trx admin@192.168.1.1:/tmp/tclinux.trx
+   scp bin/targets/airoha/en7528/openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx admin@192.168.1.1:/tmp/tclinux.trx
    ```
 2. Write to Bank 1 using the stock flashing utility:
    ```sh
