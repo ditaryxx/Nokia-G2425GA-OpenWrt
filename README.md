@@ -42,22 +42,65 @@ On boot after installation, the firmware automatically initializes with standard
 
 The Nokia G-2425G-A utilizes a dual-bank NAND layout:
 - **Bank 0 (`tclinux`):** Kept intact with factory Stock OS for safety and recovery.
-- **Bank 1 (`image1`):** Flashed with OpenWrt (`openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx`).
+- **Bank 1 (`image1`, `/dev/mtd4`):** Flashed with OpenWrt.
+
+This repository ships a prebuilt `tclinux.trx` image and the standalone `flash_mtd4`
+flasher in the root, so a first install does not require building. For the full
+walkthrough and troubleshooting, see [`FLASH-GUIDE.md`](FLASH-GUIDE.md).
 
 ### Flashing from Stock OS:
-1. Copy the compiled firmware image to `/tmp/tclinux.trx`:
+
+1. Connect the PC to a LAN port of the ONT, then start the bundled server from the
+   repository root. It checks that both files are present, prints their checksums and
+   the exact ONT commands, and listens on `0.0.0.0:8000`:
+
    ```sh
-   scp bin/targets/airoha/en7528/openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx admin@192.168.1.1:/tmp/tclinux.trx
+   python3 serve-firmware.py
    ```
-2. Write to Bank 1 using the stock flashing utility:
+
+   On Windows, run or double-click `serve-firmware.bat`. If auto-detection picks the
+   wrong interface (for example with a VPN), pass the LAN address explicitly:
+
    ```sh
-   flash_mtd4 /tmp/tclinux.trx
+   python3 serve-firmware.py --ip 192.168.1.43
    ```
-3. Commit Bank 1 boot:
+
+2. On the ONT's root shell, run the commands printed by the script. Replace `<PC_IP>`
+   with the address it printed:
+
+   ```sh
+   cd /tmp
+   wget -O flash_mtd4 http://<PC_IP>:8000/flash_mtd4
+   wget -O tclinux.trx http://<PC_IP>:8000/tclinux.trx
+   sha256sum flash_mtd4 tclinux.trx
+   chmod +x flash_mtd4
+   ./flash_mtd4 /tmp/tclinux.trx
+   sync
+   ```
+
+   The checksums must match the ones printed on the PC. The flasher reads exactly
+   `/tmp/tclinux.trx` and writes only Bank 1 (`/dev/mtd4`). Do not close the PC server
+   or power off the ONT until the downloads and flash have completed.
+
+3. When the flasher prints `ALL DONE!`, commit Bank 1 using the command it prints. On
+   the stock firmware this is typically:
+
+   ```sh
+   /usr/exe/Imagetool switch
+   reboot
+   ```
+
+   From OpenWrt the equivalent is:
+
    ```sh
    en75_chboot openwrt
    reboot
    ```
+
+After reboot the default LAN address is `192.168.1.1`. Bank 0 remains the stock system;
+from OpenWrt, `en75_chboot factory` switches back to it. To flash a freshly built image,
+replace `tclinux.trx` with
+`bin/targets/airoha/en7528/openwrt-airoha-en7528-nokia_g2425ga-squashfs-tclinux.trx`.
 
 ---
 
