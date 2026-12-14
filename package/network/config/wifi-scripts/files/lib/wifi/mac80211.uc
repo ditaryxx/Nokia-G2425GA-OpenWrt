@@ -73,6 +73,13 @@ for (let phy_name, phy in board.wlan) {
 		let rband = radio.bands[band_name];
 		let channel = rband.default_channel ?? "auto";
 
+		/* Nokia G-2425G-A: start both radios on automatic channel
+		 * selection instead of the first usable channel (1/36), so a
+		 * fresh install does not pin either radio. */
+		let model_id = board.model?.id ?? "";
+		if (model_id in [ "nokia,g-2425g-a", "nokia,g2425ga" ])
+			channel = "auto";
+
 		let width = band.max_width;
 		if (band_name == "2G")
 			width = 20;
